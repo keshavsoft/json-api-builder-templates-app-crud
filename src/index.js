@@ -1,1 +1,1 @@
-export { placeCrudTemplates, placeCrudTemplates as default } from "./v1/index.js";
+export { placeCrudTemplates, placeCrudTemplates as default, getAvailableLevels, discoverLevels, discoverCrud } from "./v3/index.js";
