@@ -29,6 +29,7 @@ export function renderCrud(plan) {
     return plan.items.map((item) => {
         const ast = item.table
             ? replaceStringLiterals(structuredClone(item.ast), {
+                "customers": item.table,
                 "customers.json": `${item.table}.json`,
                 "Customer not found": `${item.table} record not found`
             })
