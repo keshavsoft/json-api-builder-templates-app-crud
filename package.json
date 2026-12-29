@@ -1,6 +1,6 @@
 {
   "name": "json-api-builder-templates-app-crud",
-  "version": "1.3.3",
+  "version": "1.5.0",
   "description": "Place CRUD template files from json-api-builder-input into process.cwd().",
   "type": "module",
   "bin": {
@@ -30,7 +30,7 @@
     "url": "https://github.com/keshavsoft/json-api-builder-templates-app-crud/issues"
   },
   "dependencies": {
-    "estree-printer": "^1.4.2",
-    "json-api-builder-input": "^1.21.1"
+    "estree-printer": "^1.4.3",
+    "json-api-builder-input": "^1.23.1"
   }
 }

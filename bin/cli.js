@@ -4,7 +4,25 @@ import { placeCrudTemplates, getAvailableLevels, discoverLevels, discoverCrud } 
 const rawArgs = process.argv.slice(2);
 const force = rawArgs.includes("--force");
 const asJson = rawArgs.includes("--json");
-const args = rawArgs.filter((arg) => arg !== "--force" && arg !== "--json");
+const runtimeIdx = rawArgs.indexOf("--runtime");
+const runtime = runtimeIdx !== -1
+    ? rawArgs[runtimeIdx + 1]
+    : rawArgs.includes("--node")
+        ? "node"
+        : "hono";
+
+const skipIndices = new Set();
+if (runtimeIdx !== -1) {
+    skipIndices.add(runtimeIdx);
+    skipIndices.add(runtimeIdx + 1);
+}
+
+const args = rawArgs.filter((arg, i) =>
+    arg !== "--force" &&
+    arg !== "--json" &&
+    arg !== "--node" &&
+    !skipIndices.has(i)
+);
 
 const HELP_ARGS = new Set(["help", "-help", "--help", "h", "-h", "--h"]);
 const isHelp = args.some((arg) => HELP_ARGS.has(arg.toLowerCase()));
@@ -12,26 +30,28 @@ const isHelp = args.some((arg) => HELP_ARGS.has(arg.toLowerCase()));
 if (isHelp) {
     const levels = getAvailableLevels();
     const width = levels.reduce((max, entry) => Math.max(max, entry.level.length), 0);
-    const files = discoverCrud().items.map((item) => item.targetPath);
+    const files = discoverCrud(runtime).items.map((item) => item.targetPath);
 
     console.log("json-api-builder-templates-app-crud");
     console.log("Place all CRUD template files from json-api-builder-input into the current folder");
     console.log("after checking that the expected host file for <level> exists.");
     console.log("");
     console.log("Usage:");
-    console.log("  json-api-builder-templates-app-crud             # default level: app");
-    console.log("  json-api-builder-templates-app-crud <level>     # check host file for <level> and place CRUD files");
-    console.log("  json-api-builder-templates-app-crud discover    # detect which level this folder is at");
+    console.log("  json-api-builder-templates-app-crud [--runtime hono|node] [--node]");
+    console.log("  json-api-builder-templates-app-crud <level> [--runtime hono|node] [--node]");
+    console.log("  json-api-builder-templates-app-crud discover");
     console.log("");
     console.log("Valid levels (from json-api-builder-input):");
     for (const { level, hostFile } of levels) {
         console.log(`  ${level.padEnd(width)}  (checks ${hostFile})`);
     }
     console.log("");
-    console.log("Templates placed:");
+    console.log(`Templates placed (${runtime}):`);
     console.log(`  ${files.join(", ") || "(none)"}`);
     console.log("");
     console.log("Flags:");
+    console.log("  --runtime <hono|node>            pick template runtime (default: hono)");
+    console.log("  --node                           shorthand for --runtime node");
     console.log("  --force                          overwrite existing files");
     console.log("  --json                           print JSON output");
     console.log("  help, -help, --help, h, -h, --h  show this help");
@@ -72,7 +92,7 @@ if (args[0]?.toLowerCase() === "discover") {
 }
 
 const level = args[0] || "app";
-const result = placeCrudTemplates({ cwd: process.cwd(), level, force });
+const result = placeCrudTemplates({ cwd: process.cwd(), level, runtime, force });
 
 if (asJson) {
     console.log(JSON.stringify(result, null, 2));
@@ -84,7 +104,10 @@ if (asJson) {
 } else {
     for (const f of result.created) console.log(`created  ${f}`);
     for (const f of result.skipped) console.log(`skipped  ${f}`);
-    console.log(`Done! Created ${result.created.length}, skipped ${result.skipped.length}.`);
+    for (const f of result.dataCreated ?? []) console.log(`data     ${f}`);
+    for (const f of result.dataSkipped ?? []) console.log(`exists   ${f}`);
+    const tableInfo = result.tables?.length ? ` Tables: ${result.tables.join(", ")}.` : "";
+    console.log(`Done! Created ${result.created.length}, skipped ${result.skipped.length}.${tableInfo}`);
 }
 
 process.exit(result.ok ? 0 : 1);
